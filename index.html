@@ -748,7 +748,7 @@ function bite(key){return{link:B[key],linkName:BN[key]};}
 const TOPICS={
  addsub:'Adding & subtracting',placevalue:'Place value',rounding:'Rounding',negative:'Negative numbers',roman:'Roman numerals',
  order:'Ordering numbers',x10:'× and ÷ by 10, 100, 1000',times:'Times tables',division:'Division facts',remainders:'Remainders',
- factors:'Factors and multiples',common:'Common factors',primes:'Prime numbers',squares:'Square numbers',cubes:'Cube numbers',sqvol:'Area and volume',written:'Written × and ÷',tens:'× and ÷ by 10, 100 and 1,000',unfam:'Written problems',col4:'4-digit × 2-digit',shift:'Place value × ÷ 10, 100, 1,000',multiply:'Long multiplication',shortdiv:'Short division',fractions:'Fractions',
+ factors:'Factors and multiples',common:'Common factors',primes:'Prime numbers',squares:'Square numbers',cubes:'Cube numbers',sqvol:'Area and volume',written:'Written × and ÷',tens:'× and ÷ by 10, 100 and 1,000',unfam:'Written problems',col4:'4-digit × 2-digit',shift:'Place value × ÷ 10, 100, 1,000',units:'Unit conversions',wmul:'Written multiplication',col2:'2-digit × 2-digit',wdiv:'Written division',multiply:'Long multiplication',shortdiv:'Short division',fractions:'Fractions',
  decimals:'Decimals',percent:'Percentages',area:'Area & perimeter',volume:'Volume',measures:'Converting units',time:'Time',
  angles:'Angles',shapes:'2D & 3D shapes',coords:'Coordinates',stats:'Tables & graphs',money:'Money problems',word:'Word problems',
  scaling:'Scaling & rates',
@@ -759,18 +759,19 @@ const TOPICS={
 // Add new weeks to the end. Never remove old weeks.
 const WEEKS=[
  {id:'2026-11-16',startDate:'2026-11-16',title:'Week of 16 Nov 2026',topics:['common','factors','primes','squares','cubes','sqvol','written','tens']},
- {id:'2026-11-23',startDate:'2026-11-23',title:'Week of 23 Nov 2026',topics:['unfam','col4','shift']}
+ {id:'2026-11-23',startDate:'2026-11-23',title:'Week of 23 Nov 2026',topics:['unfam','col4','shift']},
+ {id:'2026-12-07',startDate:'2026-12-07',title:'Week of 7 Dec 2026',topics:['units','wmul','col2','wdiv']}
 ];
 const SCHOOL_TOPICS={};
 WEEKS[WEEKS.length-1].topics.forEach(function(t){SCHOOL_TOPICS[t]=1;});
 const PREV_TOPICS={};
 WEEKS.slice(0,-1).forEach(function(w){w.topics.forEach(function(t){if(!SCHOOL_TOPICS[t])PREV_TOPICS[t]=1;});});
 const SCHOOL_RATE=0.67;
-const FLAP_SCHOOL=['unfam','col4','shift'];
-const FLAP_PREV=['written','tens','squares','sqvol','x10'];
+const FLAP_SCHOOL=['units','wmul','col2','wdiv'];
+const FLAP_PREV=['unfam','col4','shift','written','tens'];
 const FLAP_OTHER=['addsub','times','division','rounding','negative','money'];
-const CRAFT_SCHOOL=['unfam','col4','shift'];
-const CRAFT_PREV=['written','tens','primes','squares','common'];
+const CRAFT_SCHOOL=['units','wmul','col2','wdiv'];
+const CRAFT_PREV=['unfam','col4','shift','written','primes'];
 const CRAFT_OTHER=['times','addsub','division','fractions'];
 function schoolOr(school,other){return Math.random()<SCHOOL_RATE?school:other;}
 function pickPracticeId(current,prev,other){const r=Math.random();if(r<SCHOOL_RATE)return pick(current);if(prev.length&&r<SCHOOL_RATE+0.22)return pick(prev);return pick(other);}
@@ -1019,6 +1020,131 @@ G.unfam=diff=>{const hard=diff==='hard',med=diff==='medium';const v=R(0,4);
  const text='Each ticket costs <b>'+money(cents/100)+'</b>. How much do <b>'+count+'</b> tickets cost?';
  const o={bite:'solve',prefix:'S$',long:true,hint:'Multiply the price by the number of tickets. You can think in cents, then change back to dollars.',steps:[count+' × '+money(cents/100)+' = '+money(total/100)+'.',end(money(total/100))],audit:{op:'pay',cents,count}};
  if(forceMC)return mcNear('unfam',diff,text,total/100,o);return numQ('unfam',diff,text,total/100,o);};
+function hintHides(hint,ans,mc){const shown=plain(mc?ans:fmt(ans)).toLowerCase();if(shown.length>1&&plain(hint).toLowerCase().indexOf(shown)>=0)return true;return false;}
+function emitNum(topic,diff,text,ans,o){if(hintHides(o.hint,ans,false))return null;if(forceMC)return mcNear(topic,diff,text,ans,o);return numQ(topic,diff,text,ans,o);}
+function unitOne(name){return {l:'litre',ml:'millilitre',hours:'hour',minutes:'minute',seconds:'second',days:'day',weeks:'week'}[name]||name;}
+const UNIT_PAIRS=[
+ {big:'km',small:'m',f:1000,bite:'conv',pic:'len'},
+ {big:'m',small:'cm',f:100,bite:'conv',pic:'len'},
+ {big:'cm',small:'mm',f:10,bite:'conv',pic:'len'},
+ {big:'m',small:'mm',f:1000,bite:'conv',pic:'len'},
+ {big:'kg',small:'g',f:1000,bite:'mass',pic:'mass'},
+ {big:'l',small:'ml',f:1000,bite:'cap',pic:'cap'},
+ {big:'hours',small:'minutes',f:60,bite:'timeConv',pic:'time'},
+ {big:'minutes',small:'seconds',f:60,bite:'timeConv',pic:'time'},
+ {big:'days',small:'hours',f:24,bite:'timeConv',pic:'time'},
+ {big:'weeks',small:'days',f:7,bite:'timeConv',pic:'time'}
+];
+const UNIT_AMOUNTS={easy:[[2,1],[3,1],[4,1],[5,1],[6,1],[8,1],[12,1],[15,10],[20,10],[25,10]],medium:[[25,10],[15,10],[34,10],[75,100],[125,100],[8,1],[40,10],[5,1],[250,100]],hard:[[25,10],[34,10],[75,100],[125,100],[340,100],[15,10],[6,1],[250,100],[45,10]]};
+function unitHint(pair,mul){const verb=mul?'multiply':'divide';const way=mul?'To change to a smaller unit, multiply.':'To change to a bigger unit, divide.';return way+' There are '+fmt(pair.f)+' '+pair.small+' in 1 '+unitOne(pair.big)+', so '+verb+' by '+fmt(pair.f)+'.';}
+function unitAsk(u){return {m:'metres',cm:'centimetres',mm:'millimetres',km:'kilometres',g:'grams',kg:'kilograms',ml:'millilitres',l:'litres',minutes:'minutes',hours:'hours',seconds:'seconds',days:'days',weeks:'weeks'}[u]||u;}
+function unitLead(u){return {km:'A path is',m:'A ribbon is',cm:'A pencil is',mm:'A pin is',kg:'A bag of rice weighs',g:'A parcel weighs',l:'A jug holds',ml:'A cup holds',hours:'A film lasts',minutes:'A song lasts',seconds:'A sprint takes',days:'A trip lasts',weeks:'A holiday lasts'}[u]||'The amount is';}
+G.units=diff=>{const hard=diff==='hard',med=diff==='medium';const kind=pick(hard?['plain','word','cmp','story']:med?['plain','word','cmp','story']:['plain','word','plain']);
+ if(kind==='cmp'){const fam=pick(['len','mass','cap']);const items=[];let g=0;
+  while(items.length<4&&g++<40){let base,label;
+   if(fam==='len'){const roll=R(0,2);if(roll===0){const m=pick([1.5,2,2.5,3,3.5,4]);base=Math.round(m*1000);label=fmt(m)+' m';}else if(roll===1){const cm=R(120,480);base=cm*10;label=cm+' cm';}else{const mm=R(900,4200);base=mm;label=fmt(mm)+' mm';}}
+   else if(fam==='mass'){if(Math.random()<0.5){const kg=pick([0.5,0.75,1,1.5,2,2.5,3]);base=Math.round(kg*1000);label=fmt(kg)+' kg';}else{const grams=R(400,3200);base=grams;label=fmt(grams)+' g';}}
+   else if(Math.random()<0.5){const l=pick([0.5,0.75,1,1.5,2,2.5]);base=Math.round(l*1000);label=fmt(l)+' l';}else{const ml=R(250,2400);base=ml;label=fmt(ml)+' ml';}
+   if(items.some(it=>it.base===base||it.label===label))continue;items.push({label:label,base:base});}
+  if(items.length<4)return null;const best=items.reduce((p,c)=>c.base>p.base?c:p);if(items.filter(it=>it.base===best.base).length!==1)return null;
+  const word=fam==='len'?'longest':fam==='mass'?'heaviest':'most';
+  const hint='Change every amount into the same unit before you compare. To go to a smaller unit, multiply by 10, 100 or 1,000. The biggest number, in that same unit, is the '+word+'.';
+  if(hintHides(hint,best.label,true))return null;
+  return mcQ('units',diff,'Which amount is the <b>'+word+'</b>?',best.label,items.filter(it=>it!==best).map(it=>it.label),{bite:fam==='mass'?'mass':fam==='cap'?'cap':'conv',long:true,hint:hint,steps:items.map(it=>it.label+' is '+fmt(it.base)+' of the small unit.'),audit:{op:'unitcmp',items:items,pic:fam,from:fam==='mass'?'kg':fam==='cap'?'l':'m',to:fam==='mass'?'g':fam==='cap'?'ml':'cm',f:fam==='len'?100:1000,mul:1}});}
+ if(kind==='story'){const v=R(0,hard?5:3);let text,ans,hint,steps,audit,bite,suffix;
+  if(v===0){const tenths=pick([12,15,20,24,25,30,35,40,45]);const km=tenths/10,metres=tenths*100,extra=R(8,45)*10;ans=metres+extra;suffix='m';bite='conv';
+   text='A journey is <b>'+fmt(km)+' km</b>, then another <b>'+fmt(extra)+' m</b>. How many metres is the whole journey?';
+   hint='Change the kilometres into metres first. There are 1,000 m in 1 km, so multiply by 1,000. Then add the extra metres.';
+   steps=[fmt(km)+' km = '+fmt(metres)+' m.',fmt(metres)+' + '+fmt(extra)+' = '+fmt(ans)+'.',end(fmt(ans)+' m')];
+   audit={op:'unitadd',a:metres,b:extra,pic:'len',from:'km',to:'m',f:1000,mul:1};}
+  else if(v===1){const hun=pick([50,75,125,150,200,250]);const kg=hun/100,grams=hun*10,extra=R(5,40)*10;ans=grams+extra;suffix='g';bite='mass';
+   text='A recipe uses <b>'+fmt(kg)+' kg</b> of flour and <b>'+fmt(extra)+' g</b> of sugar. How many grams is that altogether?';
+   hint='Change the kilograms into grams first. There are 1,000 g in 1 kg, so multiply by 1,000. Then add the sugar.';
+   steps=[fmt(kg)+' kg = '+fmt(grams)+' g.',fmt(grams)+' + '+fmt(extra)+' = '+fmt(ans)+'.',end(fmt(ans)+' g')];
+   audit={op:'unitadd',a:grams,b:extra,pic:'mass',from:'kg',to:'g',f:1000,mul:1};}
+  else if(v===2){const hun=pick([100,150,200,250]);const ml=hun*10,pour=R(10,Math.floor(ml/10)-5)*10;if(!(pour>0&&pour<ml))return null;ans=ml-pour;suffix='ml';bite='cap';
+   text='A jug holds <b>'+fmt(hun/100)+' l</b>. You pour out <b>'+fmt(pour)+' ml</b>. How many millilitres are left?';
+   hint='Change the litres into millilitres first. There are 1,000 ml in 1 litre, so multiply by 1,000. Then subtract what you poured out.';
+   steps=[fmt(hun/100)+' l = '+fmt(ml)+' ml.',fmt(ml)+' − '+fmt(pour)+' = '+fmt(ans)+'.',end(fmt(ans)+' ml')];
+   audit={op:'unitsub',total:ml,take:pour,pic:'cap',from:'l',to:'ml',f:1000,mul:1};}
+  else if(v===3){const hours=pick([1,2,3]),extra=R(5,50);ans=hours*60+extra;suffix='min';bite='timeConv';
+   text='A film is <b>'+hours+' '+(hours===1?'hour':'hours')+'</b> and the trailers last <b>'+extra+' minutes</b>. How many minutes is that altogether?';
+   hint='Change the hours into minutes first. There are 60 minutes in 1 hour, so multiply by 60. Then add the trailer minutes.';
+   steps=[hours+' × 60 = '+(hours*60)+' minutes.',(hours*60)+' + '+extra+' = '+ans+'.',end(ans+' minutes')];
+   audit={op:'unitadd',a:hours*60,b:extra,pic:'time',from:'hours',to:'minutes',f:60,mul:1};}
+  else if(v===4){const hours=pick([2,3]),gone=R(15,hours*60-15);ans=hours*60-gone;suffix='min';bite='timeConv';
+   text='A trip takes <b>'+hours+' hours</b>. You have already travelled for <b>'+gone+' minutes</b>. How many minutes are left?';
+   hint='Change the hours into minutes first. There are 60 minutes in 1 hour, so multiply by 60. Then subtract the minutes already travelled.';
+   steps=[hours+' × 60 = '+(hours*60)+' minutes.',(hours*60)+' − '+gone+' = '+ans+'.',end(ans+' minutes')];
+   audit={op:'unitsub',total:hours*60,take:gone,pic:'time',from:'hours',to:'minutes',f:60,mul:1};}
+  else {const metres=pick([2,3,4,5]),cm=R(40,metres*100-30);ans=metres*100-cm;suffix='cm';bite='conv';
+   text='A plank is <b>'+metres+' m</b> long. A shelf is <b>'+cm+' cm</b> long. How many centimetres longer is the plank?';
+   hint='Change the metres into centimetres first. There are 100 cm in 1 m, so multiply by 100. Then subtract the shelf.';
+   steps=[metres+' m = '+(metres*100)+' cm.',(metres*100)+' − '+cm+' = '+ans+'.',end(ans+' cm')];
+   audit={op:'unitsub',total:metres*100,take:cm,pic:'len',from:'m',to:'cm',f:100,mul:1};}
+  return emitNum('units',diff,text,ans,{bite:bite,suffix:suffix,long:true,hint:hint,steps:steps,audit:audit});}
+ const pairs=diff==='easy'?UNIT_PAIRS.filter(p=>p.f===10||p.f===100||p.f===1000||p.f===60):UNIT_PAIRS;
+ const pair=pick(pairs);const amt=pick(UNIT_AMOUNTS[diff]||UNIT_AMOUNTS.easy);const n=amt[0],scale=amt[1];const big=n/scale,small=big*pair.f;
+ if(!keepDec(big)||!keepDec(small)||!(small>0))return null;const mul=Math.random()<0.55;const shown=mul?big:small,ans=mul?small:big,from=mul?pair.big:pair.small,to=mul?pair.small:pair.big;
+ const hint=unitHint(pair,mul);const steps=['1 '+unitOne(pair.big)+' = '+fmt(pair.f)+' '+pair.small+'.',(mul?'Multiply ':'Divide ')+fmt(shown)+' by '+fmt(pair.f)+'.',end(fmt(ans)+' '+to)];
+ const audit={op:'unit',n:n,scale:scale,f:pair.f,mul:mul?1:0,pic:pair.pic,from:from,to:to};
+ const o={bite:pair.bite,suffix:to,long:kind==='word',hint:hint,steps:steps,audit:audit};
+ if(kind==='word')return emitNum('units',diff,unitLead(from)+' <b>'+fmt(shown)+' '+from+'</b>. How many '+unitAsk(to)+' is that?',ans,o);
+ return emitNum('units',diff,fmt(shown)+' '+from+' = ? '+to,ans,o);};
+function wmulFactors(diff){const hard=diff==='hard',med=diff==='medium';
+ if(!hard&&!med)return {a:R(100,999),b:R(2,9)};
+ if(med&&Math.random()<0.5)return {a:R(1000,4999),b:R(2,9)};
+ if(med){let b=R(12,36);if(b%10===0)b+=1;return {a:R(100,999),b:b};}
+ let b=R(12,48);if(b%10===0)b+=1;return {a:R(1000,4999),b:b};}
+G.wmul=diff=>{const hard=diff==='hard',med=diff==='medium';const roll=Math.random();
+ if((!hard&&!med&&roll<0.5)||( (hard||med)&&roll<0.22)){const f=wmulFactors(diff);return asCol('wmul',diff,f.a,f.b,fmt(f.a)+' × '+f.b+' = ?');}
+ if((!hard&&!med&&roll<0.78)||((hard||med)&&roll<0.42)){const f=wmulFactors(diff);const thing=pick([['ml of juice','bottles'],['g of rice','bags'],['cm of ribbon','rolls'],['pencils','packs']]);
+  return asCol('wmul',diff,f.a,f.b,'Each '+thing[1].replace(/s$/,'')+' holds <b>'+fmt(f.a)+' '+thing[0]+'</b>. How many '+thing[0]+' are there in <b>'+f.b+'</b> '+thing[1]+'?');}
+ if((hard||med)&&roll>=0.42&&roll<0.55){const f=wmulFactors(diff);const prod=f.a*f.b;const take=Math.min(prod-1,R(2,9)*(prod>400?20:5));if(!(take>0&&take<prod))return null;const ans=prod-take;
+  const text='A shop has <b>'+f.b+'</b> boxes with <b>'+fmt(f.a)+'</b> pencils in each box. It gives away <b>'+fmt(take)+'</b> pencils. How many are left?';
+  return emitNum('wmul',diff,text,ans,{bite:'longm',long:true,hint:'Multiply first, using the written method. The picture shows the columns, not the answer. Then subtract the pencils that were given away.',steps:['First multiply: '+fmt(f.a)+' × '+f.b+' = '+fmt(prod)+'.','Then subtract '+fmt(take)+'.',end(fmt(ans))],audit:{op:'wleft',a:f.a,b:f.b,take:take}});}
+ if((!hard&&!med)||((hard||med)&&roll<0.7)){const price=(!hard&&!med)?R(2,9):med?R(4,15):R(12,36);const count=(!hard&&!med)?R(100,250):med?R(12,40):R(100,250);const cents=price*100;
+  const text='Each book costs <b>'+money(price)+'</b>. How much do <b>'+fmt(count)+'</b> books cost?';
+  const o={bite:'longm',prefix:'S$',long:true,hint:'This is a written multiplication. Multiply the price by the number of books. You can multiply the dollars, or think in cents and change back.',steps:[fmt(count)+' × '+money(price)+' = '+money(price*count)+'.',end(money(price*count))],audit:{op:'pay',cents:cents,count:count,picA:count,picB:price}};
+  return emitNum('wmul',diff,text,price*count,o);}
+ if((hard||med)&&roll<0.8){const f=wmulFactors(med&&!hard? 'medium':diff);const a=f.a,b=f.b,p=a*b;const s=String(a),i=R(0,s.length-1),digit=+s[i];
+  if((s+String(b)).split(String(digit)).length!==2)return null;let fits=0;for(let dgt=0;dgt<=9;dgt++){const trial=s.slice(0,i)+dgt+s.slice(i+1);if(trial[0]==='0')continue;if((+trial)*b===p)fits++;}if(fits!==1)return null;
+  const shown=s.slice(0,i)+'_'+s.slice(i+1);
+  const text='The missing digit makes this correct: <b>'+shown+' × '+b+' = '+fmt(p)+'</b>. What is the missing digit?';
+  const o={bite:'longm',long:true,hint:'Try a digit in the gap and multiply in columns. Only one digit makes the product match. The picture shows the columns, with the missing digit left blank.',steps:['The complete calculation is '+fmt(a)+' × '+b+' = '+fmt(p)+'.','The hidden digit is '+digit+'.',end(String(digit))],audit:{op:'missdig',a:a,b:b,digit:digit,picA:a,picB:b,blank:{row:'a',i:i}}};
+  return emitNum('wmul',diff,text,digit,o);}
+ const opts=[];let guard=0;while(opts.length<4&&guard++<30){const f=wmulFactors(diff);const label=fmt(f.a)+' × '+f.b;if(opts.some(o=>o.label===label||o.v===f.a*f.b))continue;opts.push({label:label,v:f.a*f.b});}
+ if(opts.length<4)return null;const best=opts.reduce((p,c)=>c.v>p.v?c:p);if(opts.filter(o=>o.v===best.v).length!==1)return null;
+ const hint='Work out each multiplication with the written method, then compare the products. The question asks which calculation is greater, not what the product is.';
+ if(hintHides(hint,best.label,true))return null;
+ return mcQ('wmul',diff,'Which calculation has the <b>greater answer</b>?',best.label,opts.filter(o=>o!==best).map(o=>o.label),{bite:'longm',long:true,hint:hint,steps:opts.map(o=>o.label+' = '+fmt(o.v)+'.'),audit:{op:'bigger',options:opts,pic:'cols'}});};
+G.col2=diff=>{const hard=diff==='hard',med=diff==='medium';
+ if(!hard&&!med){if(Math.random()<0.5){const a=R(12,48),b=R(3,9);return asCol('col2',diff,a,b,fmt(a)+' × '+b+' = ?');}
+  let a=R(12,30),b=R(12,19);if(a%10===0)a+=1;const q=asCol('col2',diff,a,b,'Use the grid method: '+a+' × '+b+' = ?');if(!q)return null;q.audit.grid=1;q.hint='Split each number into tens and ones. The picture shows the grid. Multiply each pair of parts, then add the four products.';return q;}
+ let a=R(hard?23:14,hard?89:48),b=R(hard?16:12,hard?76:36);if(b%10===0)b+=1;if(a%10===0)a+=1;
+ if(Math.random()<0.5){const thing=pick([['chairs','rows'],['stickers','sheets'],['plants','trays'],['buns','trays']]);
+  return asCol('col2',diff,a,b,'There are <b>'+a+'</b> '+thing[0]+' in each of <b>'+b+'</b> '+thing[1]+'. How many '+thing[0]+' is that?');}
+ return asCol('col2',diff,a,b,a+' × '+b+' = ?');};
+function wdivBand(diff,d){if(diff==='hard')return R(Math.ceil(1000/d),Math.floor(9999/d));if(diff==='medium')return R(Math.max(12,Math.ceil(100/d)),Math.floor(9999/d));return R(12,Math.min(80,Math.floor(999/d)));}
+G.wdiv=diff=>{const hard=diff==='hard',med=diff==='medium';const d=hard?R(3,9):med?R(3,8):R(2,6);const style=pick(hard?['exact','word','rem','full','boxes','ms']:med?['exact','word','rem','full','ms']:['exact','word','full']);
+ const q0=wdivBand(diff,d);if(!(q0>=12))return null;
+ if(style==='rem'||style==='full'||style==='boxes'){let q=q0,r=R(1,d-1),n=d*q+r;if(hard&&n>9999){q--;n=d*q+r;}if(hard&&n<1000)return null;if(med&&n<100)return null;if(!hard&&!med&&n>999)return null;
+  const audit={op:'wdiv',n:n,d:d,q:q,r:r,ask:style==='boxes'?'boxes':style==='full'?'full':'rem'};
+  const hint='Short division is the bus-stop method. Start at the left. See how many times the divisor goes into each digit, write that above the line, and carry any remainder to the next digit. What is left at the end, and is smaller than the divisor, is the remainder.';
+  if(style==='rem'){const ans=q+' r '+r;const wrongs=[(q+1)+' r '+r,q+' r '+(r===1?2:1),(q-1)+' r '+r,String(q)];
+   if(hintHides(hint,ans,true))return null;
+   return mcQ('wdiv',diff,'Use short division: '+fmt(n)+' ÷ '+d+' = ?',ans,wrongs,{bite:'div4',long:true,hint:hint,steps:[d+' × '+q+' = '+fmt(d*q)+'.',fmt(n)+' − '+fmt(d*q)+' = '+r+' left over.',end(ans)],audit:audit});}
+  if(style==='boxes'){const ans=q+1;const text='There are <b>'+fmt(n)+'</b> books. Each box holds <b>'+d+'</b>. How many boxes are needed so every book is packed?';
+   return emitNum('wdiv',diff,text,ans,{bite:'rem',long:true,hint:'Divide using short division. If there is a remainder, those books still need a box, so round up.',steps:[fmt(n)+' ÷ '+d+' = '+q+' remainder '+r+'.','The remainder still needs a box, so add 1.',end(String(ans))],audit:audit});}
+  const text='How many <b>full</b> packs of <b>'+d+'</b> can you make from <b>'+fmt(n)+'</b> items?';
+  return emitNum('wdiv',diff,text,q,{bite:'rem',long:true,hint:'Divide using short division. Only complete packs count, so the remainder is not a pack.',steps:[fmt(n)+' ÷ '+d+' = '+q+' remainder '+r+'.','The remainder is not a full pack.',end(String(q))],audit:audit});}
+ let q=q0,n=d*q;if(hard&&(n<1000||n>9999))return null;if(med&&n<100)return null;if(!hard&&!med&&(n<20||n>999))return null;
+ if(style==='ms'){if(q<18)return null;const take=R(4,Math.min(20,q-12));if(!(take>0&&take<q))return null;const ans=q-take;
+  const text='A cafe has <b>'+fmt(n)+'</b> straws shared equally between <b>'+d+'</b> tables, with none left over. Each table then uses <b>'+take+'</b> straws. How many are left at each table?';
+  return emitNum('wdiv',diff,text,ans,{bite:'div4',long:true,hint:'Divide first, using short division. The picture shows the bus stop without the answer. Then subtract the straws that were used.',steps:[fmt(n)+' ÷ '+d+' = '+q+' each.',q+' − '+take+' = '+ans+' left at each table.',end(String(ans))],audit:{op:'wdiv',n:n,d:d,q:q,r:0,ask:'ms',take:take}});}
+ const word=style==='word';
+ const text=word?('Share <b>'+fmt(n)+'</b> stickers equally between <b>'+d+'</b> children. How many does each child get?'):( 'Use short division: '+fmt(n)+' ÷ '+d+' = ?');
+ return emitNum('wdiv',diff,text,q,{bite:n>=1000?'div4':'shortd',long:word,hint:'Short division is the bus-stop method. Start at the left. See how many times '+d+' goes into each digit, write that above the line, and carry any remainder to the next digit.',steps:['How many times does '+d+' fit into '+fmt(n)+'?',d+' × '+q+' = '+fmt(n)+', with nothing left over.',end(fmt(q))],audit:{op:'wdiv',n:n,d:d,q:q,r:0,ask:'quot'}});};
 const SIMPLE=[[1,2],[1,3],[2,3],[1,4],[3,4],[2,5],[3,5],[1,5],[1,6],[5,6],[3,8],[5,8],[1,8],[3,10],[7,10]];
 G.fractions=diff=>{const hard=diff==='hard',med=diff==='medium';const v=R(0,hard?6:med?4:2);
  if(v===0){const d=pick(hard?[3,4,5,6,8,10]:med?[2,3,4,5,8,10]:[2,3,4,5,10]),n=R(1,d-1),each=R(2,hard?20:12),amt=d*each;
@@ -1524,29 +1650,29 @@ function make(topic,diff){for(let i=0;i<60;i++){let q;try{q=G[topic](diff);}catc
 
 const LEVELS=[
  {key:'m1',subject:'maths',mode:'ninja',tycoon:false,cls:'l1',name:'Number Ninja',tag:'Level 1',bonus:2,diffs:['easy','easy','medium','hard'],
-  desc:'Slice the falling answer. This week’s written methods, plus revision from the week of 16 Nov',
-  topics:{unfam:3,col4:3,shift:2,primes:1,squares:1,common:1,order:1}},
+  desc:'Slice the falling answer. This week’s units and written × and ÷, plus revision from earlier weeks',
+  topics:{units:2,wmul:2,col2:2,wdiv:2,unfam:1,col4:1,primes:1,order:1}},
  {key:'m2',subject:'maths',mode:'quiz',tycoon:true,cls:'l2',name:'Times Table Tycoon',tag:'Level 2',bonus:2,diffs:['easy','medium','medium'],
-  desc:'This week’s written problems and column multiplication, with revision from 16 Nov. The house builds here',
-  topics:{unfam:3,col4:2,shift:3,written:1,tens:1,factors:1,times:1}},
+  desc:'This week’s units and written × and ÷, with revision from earlier weeks. The house builds here',
+  topics:{units:2,wmul:2,col2:2,wdiv:2,shift:1,written:1,tens:1,times:1}},
  {key:'m3',subject:'maths',mode:'quiz',tycoon:false,bomb:true,cls:'l3',name:'Mixed Mastermind',tag:'Level 3',bonus:3,diffs:['medium','medium','hard'],
-  desc:'This week’s maths, plus revision from the week of 16 Nov. A bomb is ticking',
-  topics:{unfam:3,col4:2,shift:3,primes:1,cubes:1,sqvol:1,order:1}},
+  desc:'This week’s units and written × and ÷, plus revision from earlier weeks. A bomb is ticking',
+  topics:{units:2,wmul:2,col2:2,wdiv:2,col4:1,squares:1,cubes:1,order:1}},
  {key:'m4',subject:'maths',mode:'quiz',tycoon:false,cls:'l4',name:'Shape & Data Lab',tag:'Level 4',bonus:3,diffs:['medium','medium','hard'],
   desc:'Hold a potion and pour it into the right cauldron. A wrong pour explodes and sends you back to question 1. Area, perimeter, volume, angles, shapes, coordinates, time, measures, tables and graphs',
   topics:{area:2,sqvol:1,volume:1,angles:1,shapes:1,coords:1,time:1,measures:1,stats:2,scaling:1}},
  {key:'m5',subject:'maths',mode:'quiz',tycoon:false,cls:'l5',name:'BOSS BATTLE',tag:'Boss level',bonus:5,diffs:['hard','hard','medium'],
-  desc:'Harder written problems and place-value shifts, plus revision from 16 Nov',
-  topics:{unfam:2,col4:3,shift:3,written:1,squares:1,tens:1,fractions:1}},
+  desc:'Harder unit conversions and written × and ÷, plus revision from earlier weeks',
+  topics:{units:2,wmul:2,col2:2,wdiv:2,unfam:1,shift:1,written:1,fractions:1}},
  {key:'m6',subject:'maths',mode:'parkour',tycoon:false,cls:'l6',name:'Block Parkour',tag:'Parkour',bonus:2,diffs:['easy'],
-  desc:'Jump the obby, then answer five questions. Most are this week, with some 16 Nov revision',
-  topics:{unfam:2,col4:2,shift:2,common:1,primes:1,written:1,addsub:1}},
+  desc:'Jump the obby, then answer five questions. Most are this week, with revision from earlier weeks',
+  topics:{units:2,wmul:2,col2:1,wdiv:1,unfam:1,col4:1,primes:1,addsub:1}},
  {key:'m7',subject:'maths',mode:'flappy',tycoon:false,cls:'l7',name:'Flappy Flight',tag:'Flappy',bonus:0,diffs:['easy'],
   desc:'Flap through the pipes. Type the answer before you reach the gap. Most questions are this week’s maths',
-  topics:{unfam:2,col4:2,shift:3,tens:1,written:1,addsub:1}},
+  topics:{units:2,wmul:2,col2:2,wdiv:1,tens:1,written:1,addsub:1}},
  {key:'m8',subject:'maths',mode:'treasure',tycoon:false,cls:'l8',name:'Treasure Hunt',tag:'Treasure',bonus:3,diffs:['easy','medium','hard'],
-  desc:'Find the chest with the right answer. Most questions are this week, with some 16 Nov revision',
-  topics:{unfam:2,col4:2,shift:2,primes:1,squares:1,common:1,order:1}},
+  desc:'Find the chest with the right answer. Most questions are this week, with revision from earlier weeks',
+  topics:{units:2,wmul:1,col2:2,wdiv:1,shift:1,squares:1,common:1,order:1}},
  {key:'s1',subject:'science',mode:'ninja',tycoon:false,cls:'l1',name:'Number Ninja',tag:'Science',bonus:2,diffs:['easy','medium','hard'],
   desc:'Slice the right science answer. Easy drops fast, hard drops slowly so you can think.',
   topics:{materials:2,space:2,forces:2,living:2,humans:2}},
@@ -1892,18 +2018,40 @@ function topicArt(topic,word){
  if(T==='cubes')return cubePic();
  if(T==='common'||T==='factors')return twoGroups();
  if(T==='written'||T==='tens'||T==='x10'||T==='unfam')return svgBox('<rect x="16" y="24" width="36" height="44" fill="#fde68a" stroke="#14142b" stroke-width="3"/><rect x="58" y="24" width="36" height="44" fill="#bfdbfe" stroke="#14142b" stroke-width="3"/><rect x="100" y="24" width="36" height="44" fill="#bbf7d0" stroke="#14142b" stroke-width="3"/><path d="M146 46 H176" stroke="#14142b" stroke-width="4"/><polygon points="176,46 166,40 166,52" fill="#14142b"/>',190,90);
- if(T==='col4')return svgBox('<text x="120" y="22" text-anchor="end" font-size="16" font-weight="800">× ones</text><text x="120" y="48" text-anchor="end" font-size="16" font-weight="800">× tens</text><text x="120" y="74" text-anchor="end" font-size="16" font-weight="800">add</text><path d="M130 28 H250 M130 58 H250" stroke="#14142b" stroke-width="3"/>',270,90);
+ if(T==='col4'||T==='wmul'||T==='col2')return svgBox('<text x="120" y="22" text-anchor="end" font-size="16" font-weight="800">× ones</text><text x="120" y="48" text-anchor="end" font-size="16" font-weight="800">× tens</text><text x="120" y="74" text-anchor="end" font-size="16" font-weight="800">add</text><path d="M130 28 H250 M130 58 H250" stroke="#14142b" stroke-width="3"/>',270,90);
+ if(T==='wdiv')return svgBox('<text x="28" y="58" font-size="18" font-weight="800" fill="#14142b">÷</text><path d="M52 18 V70" stroke="#14142b" stroke-width="4"/><path d="M52 18 H210" stroke="#14142b" stroke-width="4"/><rect x="64" y="30" width="28" height="32" fill="#fff" stroke="#14142b" stroke-width="2"/><rect x="98" y="30" width="28" height="32" fill="#fff" stroke="#14142b" stroke-width="2"/><rect x="132" y="30" width="28" height="32" fill="#fff" stroke="#14142b" stroke-width="2"/><rect x="166" y="30" width="28" height="32" fill="#fde68a" stroke="#14142b" stroke-width="2"/>',230,88);
+ if(T==='units')return svgBox('<rect x="40" y="16" width="14" height="84" fill="#94a3b8" stroke="#14142b" stroke-width="3"/><rect x="28" y="24" width="64" height="8" fill="#e2e8f0" stroke="#14142b" stroke-width="2"/><rect x="28" y="84" width="64" height="8" fill="#e2e8f0" stroke="#14142b" stroke-width="2"/><text x="108" y="36" font-size="16" font-weight="800" fill="#14142b">km</text><text x="108" y="70" font-size="16" font-weight="800" fill="#1d4ed8">× or ÷</text><text x="108" y="98" font-size="16" font-weight="800" fill="#14142b">m</text>',240,112);
  if(T==='shift')return svgBox('<rect x="8" y="28" width="36" height="32" fill="#fff" stroke="#14142b" stroke-width="2"/><rect x="48" y="28" width="36" height="32" fill="#fff" stroke="#14142b" stroke-width="2"/><rect x="88" y="28" width="36" height="32" fill="#fde68a" stroke="#14142b" stroke-width="2"/><circle cx="140" cy="44" r="4" fill="#14142b"/><rect x="156" y="28" width="36" height="32" fill="#fff" stroke="#14142b" stroke-width="2"/><path d="M20 18 H210" stroke="#1d4ed8" stroke-width="3"/><polygon points="210,18 198,12 198,24" fill="#1d4ed8"/>',250,78);
  if(T==='cious'||T==='tious'||T==='cial'||T==='tial'||T==='antent'||T==='able'||T==='silent'||T==='eic'||T==='homo'||T==='statutory')return svgBox('<rect x="24" y="28" width="36" height="44" rx="4" fill="#fde68a" stroke="#14142b" stroke-width="3"/><rect x="68" y="28" width="36" height="44" rx="4" fill="#bfdbfe" stroke="#14142b" stroke-width="3"/><rect x="112" y="28" width="36" height="44" rx="4" fill="#bbf7d0" stroke="#14142b" stroke-width="3"/>',180,100);
  return svgBox('<rect x="30" y="30" width="40" height="40" rx="6" fill="#facc15" stroke="#14142b" stroke-width="3"/><rect x="80" y="30" width="40" height="40" rx="6" fill="#22c55e" stroke="#14142b" stroke-width="3"/><rect x="130" y="30" width="40" height="40" rx="6" fill="#3b82f6" stroke="#14142b" stroke-width="3"/>',200,100);
 }
-function colLayout(a,b){const top=String(a), bot=String(b);const cols=Math.max(top.length,bot.length);const cell=32,x0=36,y0=8;
- const row=(s,y,fill)=>{let p='';const start=cols-s.length;for(let i=0;i<cols;i++){const ch=i>=start?s[i-start]:'';const x=x0+i*cell;p+=`<rect x="${x}" y="${y}" width="${cell-4}" height="28" fill="${ch?fill:'#f8fafc'}" stroke="#14142b" stroke-width="2"/>`;if(ch)p+=`<text x="${x+(cell-4)/2}" y="${y+20}" text-anchor="middle" font-size="16" font-weight="800" fill="#14142b">${ch}</text>`;}return p;};
+function colLayout(a,b,blank){const top=String(a), bot=String(b);const cols=Math.max(top.length,bot.length);const cell=32,x0=36,y0=8;
+ const row=(s,y,fill,which)=>{let p='';const start=cols-s.length;for(let i=0;i<cols;i++){let ch=i>=start?s[i-start]:'';if(blank&&blank.row===which&&blank.i===(i-start))ch='';const x=x0+i*cell;p+=`<rect x="${x}" y="${y}" width="${cell-4}" height="28" fill="${ch?fill:'#f8fafc'}" stroke="#14142b" stroke-width="2"/>`;if(ch)p+=`<text x="${x+(cell-4)/2}" y="${y+20}" text-anchor="middle" font-size="16" font-weight="800" fill="#14142b">${ch}</text>`;}return p;};
  let p=`<text x="8" y="${y0+50}" font-size="18" font-weight="800" fill="#14142b">×</text>`;
- p+=row(top,y0,'#fff')+row(bot,y0+34,'#dbeafe');
+ p+=row(top,y0,'#fff','a')+row(bot,y0+34,'#dbeafe','b');
  p+=`<path d="M${x0} ${y0+70} H${x0+cols*cell-4}" stroke="#14142b" stroke-width="3"/>`;
  p+=`<text x="${x0}" y="${y0+92}" font-size="15" font-weight="800" fill="#1d4ed8">× ones</text><text x="${x0+88}" y="${y0+92}" font-size="15" font-weight="800" fill="#b45309">× tens</text><text x="${x0+168}" y="${y0+92}" font-size="15" font-weight="800" fill="#14142b">add</text>`;
  return svgBox(p,Math.max(x0+cols*cell+12,280),y0+104);}
+function gridLayout(a,b){const at=Math.floor(a/10)*10,ao=a%10,bt=Math.floor(b/10)*10,bo=b%10;const cell=58,x0=56;
+ let p=`<rect x="8" y="8" width="44" height="34" fill="#f8fafc" stroke="#14142b" stroke-width="2"/>`;
+ [String(bt),String(bo)].forEach((h,i)=>{const x=x0+i*cell;p+=`<rect x="${x}" y="8" width="${cell-4}" height="34" fill="#dbeafe" stroke="#14142b" stroke-width="2"/><text x="${x+(cell-4)/2}" y="30" text-anchor="middle" font-size="16" font-weight="800" fill="#14142b">${h}</text>`;});
+ [String(at),String(ao)].forEach((s,r)=>{const y=48+r*40;p+=`<rect x="8" y="${y}" width="44" height="34" fill="#fde68a" stroke="#14142b" stroke-width="2"/><text x="30" y="${y+23}" text-anchor="middle" font-size="16" font-weight="800" fill="#14142b">${s}</text>`;
+  for(let c=0;c<2;c++){const x=x0+c*cell;p+=`<rect x="${x}" y="${y}" width="${cell-4}" height="34" fill="#fff" stroke="#14142b" stroke-width="2"/>`;}});
+ p+=`<text x="8" y="142" font-size="14" font-weight="800" fill="#1d4ed8">add the four parts</text>`;
+ return svgBox(p,x0+2*cell+8,154);}
+function unitLadder(a){a=a||{};const from=a.from||'km',to=a.to||'m',how=(a.mul?'× ':'÷ ')+fmt(a.f||1000);
+ let icon='';
+ if(a.pic==='mass')icon=`<rect x="210" y="28" width="70" height="46" rx="8" fill="#fde68a" stroke="#14142b" stroke-width="3"/><path d="M230 74 v16 M260 74 v16" stroke="#14142b" stroke-width="3"/>`;
+ else if(a.pic==='cap')icon=`<path d="M220 20 h50 l12 70 h-74 z" fill="#bae6fd" stroke="#14142b" stroke-width="3"/>`;
+ else if(a.pic==='time')icon=`<circle cx="244" cy="52" r="28" fill="#fff" stroke="#14142b" stroke-width="3"/><line x1="244" y1="52" x2="244" y2="34" stroke="#14142b" stroke-width="3"/>`;
+ else icon=`<rect x="210" y="36" width="92" height="16" fill="#fde68a" stroke="#14142b" stroke-width="3"/>${[0,1,2,3,4,5].map(i=>`<line x1="${218+i*14}" y1="36" x2="${218+i*14}" y2="${i%2?44:52}" stroke="#14142b" stroke-width="2"/>`).join('')}`;
+ const p=`<rect x="36" y="16" width="14" height="88" fill="#94a3b8" stroke="#14142b" stroke-width="3"/><rect x="24" y="28" width="58" height="8" fill="#e2e8f0" stroke="#14142b" stroke-width="2"/><rect x="24" y="88" width="58" height="8" fill="#e2e8f0" stroke="#14142b" stroke-width="2"/><text x="96" y="40" font-size="16" font-weight="800" fill="#14142b">${from}</text><text x="96" y="72" font-size="16" font-weight="800" fill="#1d4ed8">${how}</text><text x="96" y="100" font-size="16" font-weight="800" fill="#14142b">${to}</text>${icon}`;
+ return svgBox(p,320,120);}
+function busStop(n,d){const s=String(n==null?'':n);const cell=34,x0=86;
+ let p=`<text x="16" y="58" font-size="20" font-weight="800" fill="#14142b">${d?('÷'+d):'÷'}</text><path d="M62 16 V74" stroke="#14142b" stroke-width="4"/><path d="M62 16 H${x0+Math.max(4,s.length)*cell}" stroke="#14142b" stroke-width="4"/>`;
+ const boxes=s.length||4;
+ for(let i=0;i<boxes;i++){const x=x0+i*cell;const ch=s[i]||'';p+=`<rect x="${x}" y="28" width="28" height="32" fill="${ch?'#fff':'#f8fafc'}" stroke="#14142b" stroke-width="2"/>`;if(ch)p+=`<text x="${x+14}" y="50" text-anchor="middle" font-size="18" font-weight="800" fill="#14142b">${ch}</text>`;}
+ return svgBox(p,x0+boxes*cell+12,88);}
 function shiftChart(dir){const heads=['1000s','100s','10s','1s','1/10','1/100'];const cell=46;
  let p=`<circle cx="${16+4*cell-8}" cy="36" r="4" fill="#14142b"/>`;
  heads.forEach((h,i)=>{const x=16+i*cell+(i>=4?10:0);p+=`<rect x="${x}" y="16" width="40" height="40" fill="${h==='1s'?'#fde68a':'#fff'}" stroke="#14142b" stroke-width="2"/><text x="${x+20}" y="72" text-anchor="middle" font-size="11" font-weight="800" fill="#14142b">${h}</text>`;});
@@ -1923,7 +2071,13 @@ function qPic(q){if(!q)return '';const raw=String(q.text||'');if(raw.indexOf('<s
  if(op==='hcf'||op==='lcm')return twoGroups();
  if(op==='prime'||op==='pf'||op==='sqpick'||op==='cubepick')return topicArt(op==='cubepick'?'cubes':op==='sqpick'?'squares':'primes');
  if(op==='tens')return placePic(String(Math.abs(a.a||0)).slice(-4).split(''));
- if(op==='col'&&a.a&&a.b)return colLayout(a.a,a.b);
+ if(op==='col'&&a.a&&a.b)return a.grid?gridLayout(a.a,a.b):colLayout(a.a,a.b,a.blank);
+ if(op==='wleft'&&a.a&&a.b)return colLayout(a.a,a.b);
+ if(op==='missdig'&&a.picA)return colLayout(a.picA,a.picB,a.blank);
+ if(op==='pay'&&a.picA)return colLayout(a.picA,a.picB);
+ if(op==='bigger'&&q.topic==='wmul')return topicArt('wmul');
+ if(op==='wdiv')return busStop(a.n,a.d);
+ if(op==='unit'||op==='unitadd'||op==='unitsub'||op==='unitcmp')return unitLadder(a);
  if(op==='shift')return shiftChart(a.div||a.miss==='factor'?'right':'left');
  if(op==='mul'&&a.a>0&&a.b>0)return topicArt('written');
  if(op==='add'||op==='sub')return numLinePic(Math.min(a.a,a.b),Math.max(a.a,a.b),op==='add'?1:-1);
@@ -2256,7 +2410,8 @@ function showParent(){if(!needPlayer())return;leaveRound();header();const p=play
  const topicRows=Object.keys(topicIds).map(id=>{const r=p.review[id]||{};const ms=(p.stats.topics[id]&&p.stats.topics[id].ms)||0;const asked=(r.c||0)+(r.w||0)+(r.t||0)+(r.p||0);return {id,name:TOPICS[id]||id,subject:r.subject||(p.stats.topics[id]&&p.stats.topics[id].subject)||'Maths',asked,c:r.c||0,inc:(r.w||0)+(r.t||0),late:r.late||0,h:r.h||0,p:r.p||0,ms};}).filter(s=>s.asked||s.ms);
  const rowById={};topicRows.forEach(function(s){rowById[s.id]=s;});
  const usedTopic={};const weekGroups=[];
- for(let i=WEEKS.length-1;i>=0;i--){const w=WEEKS[i];const rows=[];w.topics.forEach(function(id){if(usedTopic[id]||!rowById[id])return;usedTopic[id]=1;rows.push(rowById[id]);});weekGroups.push({label:weekHeading(w),rows});}
+ const curWeekId=WEEKS[WEEKS.length-1].id;
+ for(let i=WEEKS.length-1;i>=0;i--){const w=WEEKS[i];const rows=[];w.topics.forEach(function(id){if(usedTopic[id])return;const row=rowById[id];if(!row&&w.id!==curWeekId)return;usedTopic[id]=1;rows.push(row||{id:id,name:TOPICS[id]||id,subject:'Maths',asked:0,c:0,inc:0,late:0,h:0,p:0,ms:0});});weekGroups.push({label:weekHeading(w),rows});}
  const otherRows=topicRows.filter(function(s){return !usedTopic[s.id];}).sort(function(a,b){return a.name.localeCompare(b.name);});
  if(otherRows.length)weekGroups.push({label:'Other topics',rows:otherRows});
  const topicBody=weekGroups.map(function(g){if(!g.rows.length)return '';return `<tr><td colspan="9"><b>${esc(g.label)}</b></td></tr>`+g.rows.map(s=>`<tr class="${parentFocus&&parentFocus.kind==='topic'&&parentFocus.id===s.id?'staton':''}"><td><button class="statpick" type="button" data-act="statrow" data-kind="topic" data-id="${esc(s.id)}">${esc(s.subject)} · ${esc(s.name)}</button></td>${resultCells(s.asked,s.c,s.inc,s.late,s.h,s.p,s.ms)}</tr>`).join('');}).join('');
@@ -3199,6 +3354,10 @@ function selfTest(){const roman={1:'I',4:'IV',9:'IX',14:'XIV',40:'XL',49:'XLIX',
  function bagShare(topics){let s=0,t=0;for(const k in topics){t+=topics[k];if(SCHOOL_TOPICS[k])s+=topics[k];}return t?s/t:0;}
  ['m1','m2','m3','m5','m6','m7','m8'].forEach(k=>{const L=LEVELS.find(l=>l.key===k);const sh=bagShare(L.topics);if(sh<0.6-1e-9||sh>0.72)throw new Error('share '+k+' '+sh);let prevN=0,otherN=0,tot=0;for(const id in L.topics){tot+=L.topics[id];if(PREV_TOPICS[id])prevN+=L.topics[id];else if(!SCHOOL_TOPICS[id])otherN+=L.topics[id];}if(!(prevN>otherN))throw new Error('revise '+k+' '+prevN+' '+otherN);});
  const curWeek=WEEKS[WEEKS.length-1];
+ if(WEEKS.map(w=>w.id).join(',')!=='2026-11-16,2026-11-23,2026-12-07')throw new Error('week ids');
+ if(WEEKS[0].topics.join(',')!=='common,factors,primes,squares,cubes,sqvol,written,tens')throw new Error('week 16');
+ if(WEEKS[1].topics.join(',')!=='unfam,col4,shift')throw new Error('week 23');
+ if(curWeek.topics.join(',')!=='units,wmul,col2,wdiv'||curWeek.title!=='Week of 7 Dec 2026')throw new Error('week 7');
  LEVELS.filter(l=>l.weekId===curWeek.id).forEach(L=>{if(bagShare(L.topics)!==1)throw new Error('current week '+L.key);});
  LEVELS.filter(l=>l.weekId&&l.weekId!=='all'&&l.weekId!==curWeek.id).forEach(L=>{if(bagShare(L.topics)!==0)throw new Error('old week has current '+L.key);for(const id in L.topics)if(!PREV_TOPICS[id])throw new Error('old week topic '+id);});
  const mix=LEVELS.find(l=>l.key==='wk-all-quiz');if(!mix)throw new Error('mix');let mixCur=0,mixPrev=0;for(const id in mix.topics){if(SCHOOL_TOPICS[id])mixCur++;if(PREV_TOPICS[id])mixPrev++;}if(!mixCur||!mixPrev)throw new Error('mix topics');
@@ -3229,10 +3388,16 @@ function selfTest(){const roman={1:'I',4:'IV',9:'IX',14:'XIV',40:'XL',49:'XLIX',
   if(a.op==='pay')return Math.abs(a.cents*a.count/100-num)<1e-6?'':'pay';
   if(a.op==='missdig')return num===a.digit&&String(a.a).indexOf(String(a.digit))>=0?'':'miss';
   if(a.op==='bigger'){if(!a.options||a.options.length<2)return 'bigger';let best=a.options[0];a.options.forEach(o=>{if(o.v>best.v)best=o;});if(a.options.filter(o=>o.v===best.v).length!==1)return 'bigger tie';return q.ans===best.label?'':'bigger';}
+  if(a.op==='unit'){const big=a.n/a.scale;const expect=a.mul?big*a.f:big;if(!a.mul&&a.f&&Math.abs(big*a.f-a.n/a.scale*a.f)>1e-6)return 'unit';const got=a.mul?big*a.f:big;return Math.abs(clean(got)-clean(num))<1e-6?'':'unit';}
+  if(a.op==='unitadd')return Math.abs(clean(a.a+a.b)-clean(num))<1e-6?'':'unitadd';
+  if(a.op==='unitsub')return a.total>a.take&&Math.abs(clean(a.total-a.take)-clean(num))<1e-6?'':'unitsub';
+  if(a.op==='unitcmp'){if(!a.items||a.items.length<2)return 'unitcmp';let best=a.items[0];a.items.forEach(it=>{if(it.base>best.base)best=it;});if(a.items.filter(it=>it.base===best.base).length!==1)return 'unitcmp tie';return q.ans===best.label?'':'unitcmp';}
+  if(a.op==='wleft')return a.take>0&&a.take<a.a*a.b&&a.a*a.b-a.take===num?'':'wleft';
+  if(a.op==='wdiv'){if(!(a.d>=2&&a.q>=1&&a.r>=0&&a.r<a.d&&a.n===a.d*a.q+a.r))return 'wdiv';if(a.ask==='rem')return shown===a.q+' r '+a.r?'':'wdiv';if(a.ask==='boxes')return num===a.q+1?'':'wdiv';if(a.ask==='ms')return a.r===0&&a.take>0&&a.take<a.q&&num===a.q-a.take?'':'wdiv';return num===a.q?'':'wdiv';}
   return 'audit '+q.topic;}
  const prevForce=forceMC;
  if(numVal('4,520')!==4520||numVal('.36')!==0.36||numVal('0.36')!==0.36||numVal(' 3.7 ')!==3.7)throw new Error('numVal');
- ['easy','medium','hard'].forEach(d=>{['unfam','col4','shift'].forEach(t=>{for(let i=0;i<16;i++){forceMC=i%2===0;const q=make(t,d);if(!q)throw new Error('school make '+t+' '+d);const why=schoolOk(q);if(why)throw new Error(why+' '+t+' '+d+' '+plain(q.text).slice(0,80)+' = '+q.ans);if(/add a zero|put the zeros|filled with zeros/i.test(q.hint||''))throw new Error('zero hint '+t);const pic=qPic(q);if(pic.indexOf('<svg')<0)throw new Error('school pic '+t);const shown=shownSchool(q);if(shown&&pic.indexOf('>'+shown+'<')>=0)throw new Error('pic leak '+t+' '+shown);if(t==='col4'&&q.audit&&q.audit.op==='col'){if(d==='easy'&&!(q.audit.b<10||q.audit.a<1000))throw new Error('easy col');if(d!=='easy'&&!(q.audit.a>=1000&&q.audit.b>=10))throw new Error('hard col');}}});});
+ ['easy','medium','hard'].forEach(d=>{['unfam','col4','shift','units','wmul','col2','wdiv'].forEach(t=>{for(let i=0;i<12;i++){forceMC=i%2===0;const q=make(t,d);if(!q)throw new Error('school make '+t+' '+d);const why=schoolOk(q);if(why)throw new Error(why+' '+t+' '+d+' '+plain(q.text).slice(0,80)+' = '+q.ans);if((t==='unfam'||t==='col4'||t==='shift')&&/add a zero|put the zeros|filled with zeros/i.test(q.hint||''))throw new Error('zero hint '+t);const pic=qPic(q);if(pic.indexOf('<svg')<0)throw new Error('school pic '+t);const shown=shownSchool(q);if(shown&&pic.indexOf('>'+shown+'<')>=0)throw new Error('pic leak '+t+' '+shown);if(t==='col4'&&q.audit&&q.audit.op==='col'){if(d==='easy'&&!(q.audit.b<10||q.audit.a<1000))throw new Error('easy col');if(d!=='easy'&&!(q.audit.a>=1000&&q.audit.b>=10))throw new Error('hard col');}if(t==='col2'&&q.audit&&q.audit.op==='col'){if(!(q.audit.a<100&&q.audit.b<100))throw new Error('col2 size');if(d!=='easy'&&!(q.audit.b>=10))throw new Error('col2 hard');}if(t==='units'&&!/multiply|divide/i.test(q.hint||''))throw new Error('unit hint');if(t==='wdiv'&&d==='hard'&&q.audit&&q.audit.n<1000)throw new Error('wdiv hard');}});});
  forceMC=prevForce;
  let fs=0,fn=0;for(let i=0;i<160;i++){const q=numericQuestion('medium');if(!q||q.type!=='num')throw new Error('flap q');fn++;if(SCHOOL_TOPICS[q.topic])fs++;}if(fs/fn<0.52||fs/fn>0.84)throw new Error('flap share '+fs/fn);
  let craftShare=0,craftPrev=0;for(let i=0;i<160;i++){const id=pickPracticeId(CRAFT_SCHOOL,CRAFT_PREV,CRAFT_OTHER);if(SCHOOL_TOPICS[id])craftShare++;if(PREV_TOPICS[id])craftPrev++;}if(craftShare/160<0.52||craftShare/160>0.84)throw new Error('craft share '+craftShare/160);if(craftPrev<8)throw new Error('craft prev '+craftPrev);
